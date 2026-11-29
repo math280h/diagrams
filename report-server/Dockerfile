@@ -21,7 +21,7 @@ RUN pnpm sbom --filter report-server --sbom-format cyclonedx --sbom-type applica
 FROM scratch AS sbom
 COPY --from=sbom-build /diagrams-report-server.cdx.json /
 
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:ffa8a7545403036c94ec76674b5dbac2d425af2d679147cdf3e30180071487b7
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:a84242e747fbb5aaaa0180c273b6f7130ca34b3300082192ef58eea96089eb3c
 COPY --from=build /app/report-server/dist /app
 COPY --from=build --chown=65532:65532 /data /data
 USER nonroot
