@@ -1,4 +1,4 @@
-import { ReactFlowProvider, useStoreApi } from '@xyflow/react'
+import { ReactFlowProvider, useReactFlowStoreApi, type ReactFlowStoreApi } from '@xyflow/react'
 import { act, createElement, Fragment, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,8 +10,6 @@ import { createRouteStore, EdgeRouter, type RouteStore } from './routing'
 
 // React writes a warning for each act() call if IS_REACT_ACT_ENVIRONMENT is not true.
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-type FlowStore = ReturnType<typeof useStoreApi<DiagramNode, DiagramEdge>>
 
 function card(id: string, rect: Rect, patch: Partial<DiagramNode> = {}): DiagramNode {
   return {
@@ -99,12 +97,12 @@ describe('EdgeRouter', () => {
 
   let container: HTMLElement
   let root: Root
-  let flow: FlowStore
+  let flow: ReactFlowStoreApi<DiagramNode, DiagramEdge>
   let store: RouteStore
   let frames: FrameRequestCallback[]
 
   function Grab() {
-    const api = useStoreApi<DiagramNode, DiagramEdge>()
+    const api = useReactFlowStoreApi<DiagramNode, DiagramEdge>()
     useEffect(() => {
       flow = api
     }, [api])
@@ -125,8 +123,8 @@ describe('EdgeRouter', () => {
 
   function show(nodes: DiagramNode[], edges: DiagramEdge[]) {
     act(() => {
-      flow.getState().setNodes(nodes)
-      flow.getState().setEdges(edges)
+      flow.optionsStore.getState().setNodes(nodes)
+      flow.optionsStore.getState().setEdges(edges)
     })
   }
 
@@ -217,7 +215,7 @@ describe('EdgeRouter', () => {
     const nodes = [card('a', a), card('b', b)]
     show(nodes, [edge('ab', 'a', 'b')])
     const replace = vi.spyOn(store, 'replace')
-    act(() => flow.setState({ transform: [120, 40, 1.5] }))
+    act(() => flow.viewportStore.setState({ transform: [120, 40, 1.5] }))
     expect(replace).not.toHaveBeenCalled()
 
     show([nodes[0]!, card('b', { ...b, y: 300 })], [edge('ab', 'a', 'b')])
@@ -282,7 +280,7 @@ describe('EdgeRouter', () => {
     act(() => root.unmount())
     root = createRoot(container)
     const replace = vi.spyOn(store, 'replace')
-    flow.getState().setNodes([card('a', a), card('b', { ...b, y: 300 })])
+    flow.optionsStore.getState().setNodes([card('a', a), card('b', { ...b, y: 300 })])
     expect(replace).not.toHaveBeenCalled()
   })
 })

@@ -1,4 +1,4 @@
-import { useInternalNode, useStore } from '@xyflow/react'
+import { useInternalNode, useViewportStore } from '@xyflow/react'
 import { ExternalLink, X } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 import { hasDetails, linkifyText, linkText, safeLinkUrl } from '@/model/details'
@@ -28,9 +28,9 @@ function Description({ text }: { text: string }) {
 
 function Card({ node, hover, pinned }: { node: DiagramNode; hover: DetailsHover; pinned: boolean }) {
   const internal = useInternalNode(node.id)
-  const [x, y, zoom] = useStore((state) => state.transform)
-  const width = useStore((state) => state.width)
-  const height = useStore((state) => state.height)
+  const [x, y, zoom] = useViewportStore((state) => state.transform)
+  const width = useViewportStore((state) => state.width)
+  const height = useViewportStore((state) => state.height)
   if (!internal || node.type === 'text') return null
   const { details } = node.data
 

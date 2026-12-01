@@ -1,3 +1,4 @@
+import { NodeChangeset } from '@xyflow/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEdge } from '@/model/defaults'
 import { PRESET_BY_ID } from '@/model/presets'
@@ -40,8 +41,12 @@ describe('history', () => {
     const node = card()
     addNodes([node])
     beginGesture()
-    onNodesChange([{ type: 'position', id: node.id, position: { x: 10, y: 0 }, dragging: true }])
-    onNodesChange([{ type: 'position', id: node.id, position: { x: 50, y: 0 }, dragging: true }])
+    onNodesChange(
+      new NodeChangeset<DiagramNode>([{ type: 'position', id: node.id, position: { x: 10, y: 0 }, dragging: true }]),
+    )
+    onNodesChange(
+      new NodeChangeset<DiagramNode>([{ type: 'position', id: node.id, position: { x: 50, y: 0 }, dragging: true }]),
+    )
     endGesture()
     expect(useDoc.getState().nodes[0]!.position.x).toBe(50)
     undo()
@@ -57,7 +62,7 @@ describe('history', () => {
     const node = card()
     addNodes([node], [], false)
     resetHistory()
-    onNodesChange([{ type: 'select', id: node.id, selected: true }])
+    onNodesChange(new NodeChangeset<DiagramNode>([{ type: 'select', id: node.id, selected: true }]))
     expect(useHistory.getState().canUndo).toBe(false)
   })
 

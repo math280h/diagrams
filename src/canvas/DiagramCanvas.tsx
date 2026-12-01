@@ -131,7 +131,8 @@ export function DiagramCanvas({
             panOnDrag={editable ? [0, 1] : true}
             panOnScroll={editable}
             zoomOnDoubleClick={false}
-            colorMode={colorTheme.base}
+            elevateEdgesOnSelect={false}
+            forceColorMode={colorTheme.base}
             proOptions={{ hideAttribution: true }}
             {...flowProps}
             {...(details

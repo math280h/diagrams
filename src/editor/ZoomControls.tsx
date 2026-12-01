@@ -1,4 +1,4 @@
-import { useReactFlow, useStore } from '@xyflow/react'
+import { useNodesStore, useReactFlow, useViewportStore } from '@xyflow/react'
 import { Map as MapIcon, Maximize, Minus, Plus } from 'lucide-react'
 import { MINIMAP_MIN_NODES } from '@/canvas/Minimap'
 import { useSettings } from '@/store/settings-store'
@@ -8,10 +8,10 @@ import { useFitToScreen } from './fit'
 import { KEYS } from '@/lib/shortcut-keys'
 
 export function ZoomControls() {
-  const zoomPercent = useStore((state) => Math.round(state.transform[2] * 100))
+  const zoomPercent = useViewportStore((state) => Math.round(state.transform[2] * 100))
   const { zoomIn, zoomOut, zoomTo } = useReactFlow()
   const fitToScreen = useFitToScreen()
-  const large = useStore((state) => state.nodes.length >= MINIMAP_MIN_NODES)
+  const large = useNodesStore((state) => state.nodes.length >= MINIMAP_MIN_NODES)
   const showMinimap = useSettings((state) => state.showMinimap)
   const setShowMinimap = useSettings((state) => state.setShowMinimap)
   return (

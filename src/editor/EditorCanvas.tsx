@@ -1,8 +1,8 @@
 import {
   useReactFlow,
-  useStore,
+  useViewportStore,
   type FinalConnectionState,
-  type NodeChange,
+  type NodeChangeset,
   type OnSelectionChangeParams,
   type Viewport,
 } from '@xyflow/react'
@@ -64,7 +64,7 @@ function LiveDescription() {
 }
 
 function HelperLinesOverlay({ lines }: { lines: GuideLines }) {
-  const [x, y, zoom] = useStore((state) => state.transform)
+  const [x, y, zoom] = useViewportStore((state) => state.transform)
   return (
     <>
       {lines.vertical !== undefined && (
@@ -118,9 +118,10 @@ export function EditorCanvas() {
     return () => bindInsertProjection(null)
   }, [screenToFlowPosition])
 
-  const handleNodesChange = useCallback((changes: NodeChange<DiagramNode>[]) => {
-    const [first] = changes
-    if (changes.length === 1 && first?.type === 'position' && first.dragging && first.position) {
+  const handleNodesChange = useCallback((changes: NodeChangeset<DiagramNode>) => {
+    const list = changes.toArray()
+    const [first] = list
+    if (list.length === 1 && first?.type === 'position' && first.dragging && first.position) {
       const found = getHelperLines(first, useDoc.getState().nodes)
       first.position = { x: found.snapX ?? first.position.x, y: found.snapY ?? first.position.y }
       const guides = guidesOf(found)

@@ -1,4 +1,4 @@
-import { useStoreApi, type ReactFlowState } from '@xyflow/react'
+import { useReactFlowStoreApi, type InternalNode } from '@xyflow/react'
 import { createContext, use, useLayoutEffect, useSyncExternalStore } from 'react'
 import { routeEdges, type RouterEdge, type RouterNode } from '@/layout/router'
 import type { Rect } from '@/model/rect'
@@ -81,11 +81,14 @@ function fixedSide(edge: DiagramEdge, handle: string | null | undefined): Side |
   return edge.data?.sides === 'fixed' && handle && SIDES.has(handle) ? (handle as Side) : undefined
 }
 
-function routingInput(state: ReactFlowState<DiagramNode, DiagramEdge>): RoutingInput {
+function routingInput(
+  nodeLookup: ReadonlyMap<string, InternalNode<DiagramNode>>,
+  diagramEdges: readonly DiagramEdge[],
+): RoutingInput {
   const nodes: RouterNode[] = []
   const dragging = new Set<string>()
   const keys: string[] = []
-  for (const node of state.nodeLookup.values()) {
+  for (const node of nodeLookup.values()) {
     if (node.type === 'text' || node.hidden) continue
     const rect = internalRect(node)
     if (rect.width === 0 || rect.height === 0) continue
@@ -96,7 +99,7 @@ function routingInput(state: ReactFlowState<DiagramNode, DiagramEdge>): RoutingI
   const moving = new Set(dragging)
   if (dragging.size > 0) {
     for (const node of nodes) {
-      for (let parent = node.parentId; parent !== undefined; parent = state.nodeLookup.get(parent)?.parentId) {
+      for (let parent = node.parentId; parent !== undefined; parent = nodeLookup.get(parent)?.parentId) {
         if (dragging.has(parent)) {
           moving.add(node.id)
           break
@@ -106,7 +109,7 @@ function routingInput(state: ReactFlowState<DiagramNode, DiagramEdge>): RoutingI
   }
   const placed = new Set(nodes.map((node) => node.id))
   const edges: RouterEdge[] = []
-  for (const edge of state.edges) {
+  for (const edge of diagramEdges) {
     const data = edge.data
     if (!data || !ROUTED_PATHS.has(data.path) || (data.bends?.length ?? 0) > 0) continue
     if (edge.source === edge.target || !placed.has(edge.source) || !placed.has(edge.target)) continue
@@ -158,14 +161,14 @@ function edgesToMove(input: RoutingInput, store: RouteStore): RouterEdge[] {
  * Put this component inside the `ReactFlow` element.
  */
 export function EdgeRouter({ store }: { store: RouteStore }) {
-  const api = useStoreApi<DiagramNode, DiagramEdge>()
+  const { nodesStore, edgesStore } = useReactFlowStoreApi<DiagramNode, DiagramEdge>()
 
   useLayoutEffect(() => {
     let key = ''
     let frame = 0
     const run = () => {
       frame = 0
-      const input = routingInput(api.getState())
+      const input = routingInput(nodesStore.getState().nodeLookup, edgesStore.getState().edges)
       if (input.key === key) return
       key = input.key
       if (input.moving.size === 0) {
@@ -176,22 +179,21 @@ export function EdgeRouter({ store }: { store: RouteStore }) {
       store.patch(new Set(edges.map((edge) => edge.id)), routeEdges(input.nodes, edges))
     }
     run()
-    const unsubscribe = api.subscribe((state, previous) => {
-      const panned = state.transform !== previous.transform
-      if (panned && state.nodes === previous.nodes && state.edges === previous.edges) return
-      const dragging = state.nodes.some((node) => node.dragging)
+    const schedule = () => {
+      const dragging = nodesStore.getState().nodes.some((node) => node.dragging)
       if (dragging) {
         frame ||= requestAnimationFrame(run)
         return
       }
       cancelAnimationFrame(frame)
       run()
-    })
+    }
+    const unsubscribes = [nodesStore.subscribe(schedule), edgesStore.subscribe(schedule)]
     return () => {
-      unsubscribe()
+      for (const unsubscribe of unsubscribes) unsubscribe()
       cancelAnimationFrame(frame)
     }
-  }, [api, store])
+  }, [nodesStore, edgesStore, store])
 
   return null
 }

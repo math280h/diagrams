@@ -1,4 +1,4 @@
-import { useStore, useStoreApi, type Transform } from '@xyflow/react'
+import { useOptionsStore, useReactFlowStoreApi, type Transform } from '@xyflow/react'
 import { useLayoutEffect, useRef } from 'react'
 
 interface GridBackgroundProps {
@@ -18,8 +18,8 @@ interface GridBackgroundProps {
  * Put this component inside the `ReactFlow` element.
  */
 export function GridBackground({ variant, gap, size = 1, lineWidth = 1, color }: GridBackgroundProps) {
-  const store = useStoreApi()
-  const patternId = `pattern-${useStore((state) => state.rfId)}`
+  const store = useReactFlowStoreApi().viewportStore
+  const patternId = `pattern-${useOptionsStore((state) => state.rfId)}`
   const patternRef = useRef<SVGPatternElement>(null)
   const dotRef = useRef<SVGCircleElement>(null)
   const lineRef = useRef<SVGPathElement>(null)

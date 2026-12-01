@@ -1,3 +1,4 @@
+import { EdgeChangeset, NodeChangeset } from '@xyflow/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createDiagram,
@@ -350,7 +351,7 @@ describe('React Flow changes', () => {
     const a = card(0, 0)
     addNodes([a], [], false)
     resetHistory()
-    onNodesChange([{ type: 'remove', id: a.id }])
+    onNodesChange(new NodeChangeset<DiagramNode>([{ type: 'remove', id: a.id }]))
     expect(useDoc.getState().nodes).toHaveLength(0)
     undo()
     expect(useDoc.getState().nodes.map((node) => node.id)).toEqual([a.id])
@@ -360,9 +361,13 @@ describe('React Flow changes', () => {
     const a = card(0, 0)
     addNodes([a], [], false)
     resetHistory()
-    onNodesChange([{ type: 'position', id: a.id, position: { x: 20, y: 0 }, dragging: true }])
+    onNodesChange(
+      new NodeChangeset<DiagramNode>([{ type: 'position', id: a.id, position: { x: 20, y: 0 }, dragging: true }]),
+    )
     expect(canUndo()).toBe(false)
-    onNodesChange([{ type: 'position', id: a.id, position: { x: 40, y: 0 }, dragging: false }])
+    onNodesChange(
+      new NodeChangeset<DiagramNode>([{ type: 'position', id: a.id, position: { x: 40, y: 0 }, dragging: false }]),
+    )
     expect(nodeById(a.id).position).toEqual({ x: 40, y: 0 })
     undo()
     expect(nodeById(a.id).position).toEqual({ x: 20, y: 0 })
@@ -373,7 +378,7 @@ describe('React Flow changes', () => {
     const b = card(400, 0)
     const edge = createEdge(a.id, b.id)
     useDoc.setState({ nodes: [a, b], edges: [edge] })
-    onEdgesChange([{ type: 'remove', id: edge.id }])
+    onEdgesChange(new EdgeChangeset<DiagramEdge>([{ type: 'remove', id: edge.id }]))
     expect(useDoc.getState().edges).toHaveLength(0)
     undo()
     expect(useDoc.getState().edges.map((item) => item.id)).toEqual([edge.id])
@@ -384,7 +389,7 @@ describe('React Flow changes', () => {
     const b = card(400, 0)
     const edge = createEdge(a.id, b.id)
     useDoc.setState({ nodes: [a, b], edges: [edge] })
-    onEdgesChange([{ type: 'select', id: edge.id, selected: true }])
+    onEdgesChange(new EdgeChangeset<DiagramEdge>([{ type: 'select', id: edge.id, selected: true }]))
     expect(edgeById(edge.id).selected).toBe(true)
     expect(canUndo()).toBe(false)
   })

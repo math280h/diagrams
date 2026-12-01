@@ -1,4 +1,4 @@
-import { applyEdgeChanges, useReactFlow, type EdgeChange } from '@xyflow/react'
+import { useReactFlow } from '@xyflow/react'
 import {
   ArrowLeft,
   ChevronDown,
@@ -17,6 +17,7 @@ import { useActiveTheme } from '@/themes/active'
 import { useLocalNodes } from '@/canvas/use-local-nodes'
 import { DiagramCanvas } from '@/canvas/DiagramCanvas'
 import { captionSpace } from '@/canvas/caption-space'
+import { marginPadding } from '@/canvas/fit-padding'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -231,7 +232,7 @@ export function PlayerStage({ diagram, flowId, onFlowChange, onExit, actions, on
         const { x, y } = node.internals.positionAbsolute
         void fitBounds(
           { x, y, width: node.measured.width ?? 0, height: node.measured.height ?? 0 },
-          { duration: durationMs, padding: 0.02 },
+          { duration: durationMs, padding: marginPadding(0.02) },
         )
       }
       setLeaving(true)
@@ -340,11 +341,9 @@ export function PlayerStage({ diagram, flowId, onFlowChange, onExit, actions, on
           details
           onOpenDiagram={onOpenDiagram ? openDiagram : undefined}
           fitView
-          fitViewOptions={{ padding: 0.14, maxZoom: 1.2 }}
+          fitViewOptions={{ padding: marginPadding(0.14), maxZoom: 1.2 }}
           onNodesChange={onNodesChange}
-          onEdgesChange={(changes: EdgeChange<DiagramEdge>[]) =>
-            setEdges((current) => applyEdgeChanges(changes, current))
-          }
+          onEdgesChange={(changes) => setEdges((current) => changes.applyTo(current))}
           nodesFocusable={false}
           edgesFocusable={false}
           description={description}
