@@ -27,7 +27,7 @@ RUN pnpm sbom --sbom-format cyclonedx --sbom-type application --sbom-spec-versio
 FROM scratch AS sbom
 COPY --from=sbom-build /diagrams-website.cdx.json /
 
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=server /static-web-server /usr/local/bin/static-web-server
 ADD --chmod=644 --checksum=sha256:65a16095f3a6e1385664ecd3629d2442928aab83b55326e88ea953bcecd127f3 \
     https://raw.githubusercontent.com/static-web-server/static-web-server/v2.44.3/LICENSE-MIT \
