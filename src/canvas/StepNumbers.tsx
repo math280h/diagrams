@@ -6,11 +6,7 @@ import { useCaption, useEngine } from '@/engine/hooks'
 import { pointAt } from '@/engine/path-sampler'
 import type { XY } from '@/model/schema'
 
-function markPoint(
-  segment: TimelineSegment,
-  nodeLookup: ReadonlyMap<string, InternalNode>,
-  engine: Engine,
-): XY | null {
+function markPoint(segment: TimelineSegment, nodeLookup: ReadonlyMap<string, InternalNode>, engine: Engine): XY | null {
   const { target } = segment
   if (target.kind === 'node') {
     const node = nodeLookup.get(target.id)
