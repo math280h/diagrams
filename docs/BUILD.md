@@ -48,6 +48,10 @@ pnpm 12. `pnpm-workspace.yaml` sets what pnpm accepts when it resolves a version
   match. With 3,094 nodes and without the patch, `render_image` took 20 % to 25 % longer than with snapdom 3.3.6. In
   the packaged app, it took 45 % to 50 % longer. pnpm stops when no installed version matches the patch, so a snapdom
   update must update or remove the patch. `src/export/capture.browser.test.ts` fails without it.
+- `patchedDependencies`: `patches/app-builder-lib@26.18.1.patch` starts the NSIS compiler `windows/Bin/makensis.exe`
+  directly and sets `NSISDIR`, as electron-builder pull request 10676 does. With cross-spawn 7.1 and later,
+  `makensis.cmd` changes the quotes in the `-X` arguments, and the Windows installer build stops with "unterminated
+  string". An electron-builder update must update or remove the patch.
 - `ajv`, `ajv-formats` and `jose` are dependencies of the app. `@vitemcp/server` loads them as optional peers, and the
   main bundle holds them. Without these entries in `package.json`, pnpm takes the peers from the packages of the dev
   dependencies. When no package has a version in the peer range, the bundler takes a hoisted copy that the SBOM does

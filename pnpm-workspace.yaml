@@ -23,3 +23,4 @@ overrides:
   'semver@<7': ^7.8.5
 patchedDependencies:
   '@zumer/snapdom@3.7.0': patches/@zumer__snapdom@3.7.0.patch
+  app-builder-lib@26.18.1: patches/app-builder-lib@26.18.1.patch

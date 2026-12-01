@@ -1,0 +1,16 @@
+diff --git a/out/toolsets/windows.js b/out/toolsets/windows.js
+index 8ac30ddbb6637079fc2490c3feba37ee6e1fc6aa..8b9fb6174e0dd605ceb81ac262d4785a72f4d997 100644
+--- a/out/toolsets/windows.js
++++ b/out/toolsets/windows.js
+@@ -216,6 +216,11 @@ async function getMakeNsisPath(nsis, customBinary) {
+     if (nsis === "0.0.0" || nsis == null) {
+         return legacyBundle(bundlePath);
+     }
++    if (process.platform === "win32" && !(customBinary?.url && customBinary?.checksum)) {
++        const nsisDir = path.resolve(bundlePath, "windows");
++        const compilerDir = nsis === "1.2.1" ? path.join(nsisDir, "Bin") : nsisDir;
++        return { path: path.join(compilerDir, "makensis.exe"), env: { NSISDIR: nsisDir } };
++    }
+     return entrypointBundle(bundlePath);
+ }
+ async function getNsisPluginsPath(nsis, customNsisResources) {

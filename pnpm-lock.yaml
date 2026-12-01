@@ -17,6 +17,7 @@ overrides:
 
 patchedDependencies:
   '@zumer/snapdom@3.7.0': 7d6a06c499612f12defa6aa17cdcec3620019d1a0dba0142fb23dae05de5e960
+  app-builder-lib@26.18.1: 56aca32e1bc91fbde18f9ca4010ff029cdf9f68875b4a55f01ddf87164c13af8
 
 importers:
 
@@ -5809,7 +5810,7 @@ snapshots:
 
   ansi-styles@6.2.3: {}
 
-  app-builder-lib@26.18.1(dmg-builder@26.18.1(supports-color@7.2.0))(supports-color@7.2.0):
+  app-builder-lib@26.18.1(patch_hash=56aca32e1bc91fbde18f9ca4010ff029cdf9f68875b4a55f01ddf87164c13af8)(dmg-builder@26.18.1(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       '@electron/asar': 4.3.1
       '@electron/fuses': 1.8.0
@@ -6395,7 +6396,7 @@ snapshots:
 
   dmg-builder@26.18.1(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.18.1(dmg-builder@26.18.1(supports-color@7.2.0))(supports-color@7.2.0)
+      app-builder-lib: 26.18.1(patch_hash=56aca32e1bc91fbde18f9ca4010ff029cdf9f68875b4a55f01ddf87164c13af8)(dmg-builder@26.18.1(supports-color@7.2.0))(supports-color@7.2.0)
       builder-util: 26.18.1(supports-color@7.2.0)
       fs-extra: 10.1.0
       js-yaml: 4.3.2
@@ -6452,7 +6453,7 @@ snapshots:
 
   electron-builder@26.18.1(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.18.1(dmg-builder@26.18.1(supports-color@7.2.0))(supports-color@7.2.0)
+      app-builder-lib: 26.18.1(patch_hash=56aca32e1bc91fbde18f9ca4010ff029cdf9f68875b4a55f01ddf87164c13af8)(dmg-builder@26.18.1(supports-color@7.2.0))(supports-color@7.2.0)
       builder-util: 26.18.1(supports-color@7.2.0)
       builder-util-runtime: 9.7.1(supports-color@7.2.0)
       chalk: 4.1.2
