@@ -6,13 +6,26 @@ const FOLDER = 'project'
 /** The time for a page reload that opens or closes the folder, or for a folder scan, on a slow test machine. */
 const FOLDER_WAIT_MS = 20_000
 
+const ASK_AGAIN_KEY = 'test:ask-again'
+
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript((name) => {
-    Object.assign(window, {
-      showDirectoryPicker: async () =>
-        (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true }),
-    })
-  }, FOLDER)
+  await page.addInitScript(
+    ({ name, askAgainKey }) => {
+      Object.assign(window, {
+        showDirectoryPicker: async () =>
+          (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true }),
+      })
+      if (!sessionStorage.getItem(askAgainKey)) return
+      Object.assign(FileSystemHandle.prototype, {
+        queryPermission: async () => 'prompt',
+        requestPermission: async () => {
+          sessionStorage.removeItem(askAgainKey)
+          return 'granted'
+        },
+      })
+    },
+    { name: FOLDER, askAgainKey: ASK_AGAIN_KEY },
+  )
 })
 
 function readFile(page: Page, path: string) {
@@ -100,6 +113,26 @@ test('copies the open diagram into a folder from the agent button of the editor'
   expect(openDiagramId(page)).toBe(id)
   await expect(page.getByLabel('Diagram name')).toHaveValue('Order system')
   expect(await readFile(page, `${id}.diagram.json`)).toContain('"name": "Order system"')
+})
+
+test('offers the folder of the last visit again in the agent setup when the browser asks again', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'a folder of your project' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Open a folder' }).click()
+  await expect(page.getByRole('dialog')).toContainText(`Agents can work in “${FOLDER}”`, { timeout: FOLDER_WAIT_MS })
+  await page.keyboard.press('Escape')
+
+  await page.evaluate((key) => sessionStorage.setItem(key, 'true'), ASK_AGAIN_KEY)
+  await page.reload()
+  await expect(page.getByText(`Your diagrams were in the folder “${FOLDER}”.`)).toBeVisible()
+  await page.getByRole('button', { name: 'Connect an agent' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('tab', { name: 'In this browser' })).toHaveAttribute('aria-selected', 'true')
+  await expect(dialog.getByRole('button', { name: 'Open a folder' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: `Open “${FOLDER}” again` }).click()
+
+  await expect(page.getByRole('dialog')).toContainText(`Agents can work in “${FOLDER}”`, { timeout: FOLDER_WAIT_MS })
+  await expect(page.getByRole('dialog')).toContainText(`.diagrams/README.md in the "${FOLDER}" folder`)
 })
 
 test('finds a desktop app on any agent port, then opens on its tab, with the install steps before', async ({
