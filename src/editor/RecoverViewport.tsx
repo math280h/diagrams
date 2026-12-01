@@ -1,4 +1,4 @@
-import { useNodesInitialized, useReactFlow, useStoreApi } from '@xyflow/react'
+import { useNodesInitialized, useReactFlow, useReactFlowStoreApi } from '@xyflow/react'
 import { useEffect, useRef } from 'react'
 import { editorFit } from './fit'
 
@@ -9,14 +9,15 @@ import { editorFit } from './fit'
  */
 export function RecoverViewport() {
   const initialized = useNodesInitialized()
-  const store = useStoreApi()
+  const { nodesStore, viewportStore } = useReactFlowStoreApi()
   const { fitView } = useReactFlow()
   const checked = useRef(false)
 
   useEffect(() => {
     if (!initialized || checked.current) return
     checked.current = true
-    const { width, height, transform, nodeLookup } = store.getState()
+    const { width, height, transform } = viewportStore.getState()
+    const { nodeLookup } = nodesStore.getState()
     const [x, y, zoom] = transform
     const left = -x / zoom
     const top = -y / zoom
@@ -29,7 +30,7 @@ export function RecoverViewport() {
       if (nodeRight > left && nodeX < right && nodeBottom > top && nodeY < bottom) return
     }
     if (nodeLookup.size > 0) void fitView(editorFit())
-  }, [initialized, store, fitView])
+  }, [initialized, nodesStore, viewportStore, fitView])
 
   return null
 }

@@ -1,4 +1,4 @@
-import { useReactFlow, useStoreApi, type NodeMouseHandler } from '@xyflow/react'
+import { useReactFlow, useReactFlowStoreApi, type NodeMouseHandler } from '@xyflow/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CAPTION_HEIGHT_PX } from '@/canvas/caption-space'
 import { prefersReducedMotion } from '@/lib/motion'
@@ -44,7 +44,7 @@ function busiestNode(nodes: DiagramNode[], edges: DiagramEdge[]): string | null 
 export function useExplore(nodes: DiagramNode[], edges: DiagramEdge[], topInsetPx: number) {
   const [focusId, setFocusId] = useState<string | null>(null)
   const { setViewport, getInternalNode } = useReactFlow()
-  const store = useStoreApi()
+  const store = useReactFlowStoreApi().viewportStore
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
 
   const links = useMemo<Link[]>(() => {

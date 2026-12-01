@@ -1,4 +1,4 @@
-import { ReactFlowProvider, useStoreApi, type FitViewOptions } from '@xyflow/react'
+import { ReactFlowProvider, useReactFlowStoreApi, type FitViewOptions } from '@xyflow/react'
 import { act, createElement, Fragment, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,7 +28,7 @@ function card(x: number): DiagramNode {
 let fits: (FitViewOptions | undefined)[]
 
 function FitRecorder() {
-  const flow = useStoreApi()
+  const flow = useReactFlowStoreApi().optionsStore
   useEffect(
     () =>
       flow.subscribe((state, previous) => {

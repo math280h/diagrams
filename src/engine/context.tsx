@@ -1,4 +1,4 @@
-import { getNodesBounds, useReactFlow, useStore, useStoreApi } from '@xyflow/react'
+import { getNodesBounds, useReactFlow, useReactFlowStoreApi, useViewportStore } from '@xyflow/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '@/lib/motion'
 import type { Rect } from './camera'
@@ -45,10 +45,10 @@ export function EngineProvider({
  */
 export function EngineBinding({ rootRef }: { rootRef: React.RefObject<HTMLElement | null> }) {
   const engine = useEngine()
-  const store = useStoreApi()
+  const { nodesStore, edgesStore, viewportStore } = useReactFlowStoreApi()
   const { setViewport } = useReactFlow()
-  const width = useStore((state) => state.width)
-  const height = useStore((state) => state.height)
+  const width = useViewportStore((state) => state.width)
+  const height = useViewportStore((state) => state.height)
 
   useEffect(() => {
     const root = rootRef.current
@@ -58,8 +58,7 @@ export function EngineBinding({ rootRef }: { rootRef: React.RefObject<HTMLElemen
       const layer = root.querySelector<HTMLElement>('.react-flow__viewport')
       if (!layer || layer.offsetWidth === 0) return []
       const elements = layer.querySelectorAll('.dg-edge-label, .dg-group-label')
-      const { nodeLookup, edges } = store.getState()
-      const key = [nodeLookup, edges, elements.length, root.dataset.lod]
+      const key = [nodesStore.getState().nodeLookup, edgesStore.getState().edges, elements.length, root.dataset.lod]
       if (labels?.key.every((part, index) => part === key[index])) return labels.rects
       const frame = layer.getBoundingClientRect()
       const scale = frame.width / layer.offsetWidth
@@ -79,17 +78,17 @@ export function EngineBinding({ rootRef }: { rootRef: React.RefObject<HTMLElemen
       root,
       setViewport: (viewport) => void setViewport(viewport),
       getViewport: () => {
-        const [x, y, zoom] = store.getState().transform
+        const [x, y, zoom] = viewportStore.getState().transform
         return { x, y, zoom }
       },
       visibleRect: () => {
-        const { transform, width: viewWidth, height: viewHeight } = store.getState()
+        const { transform, width: viewWidth, height: viewHeight } = viewportStore.getState()
         const [x, y, zoom] = transform
         return { x: -x / zoom, y: -y / zoom, width: viewWidth / zoom, height: viewHeight / zoom }
       },
       geometry: {
         nodeRect(id) {
-          const node = store.getState().nodeLookup.get(id)
+          const node = nodesStore.getState().nodeLookup.get(id)
           if (!node) return null
           const { x, y } = node.internals.positionAbsolute
           return {
@@ -101,13 +100,13 @@ export function EngineBinding({ rootRef }: { rootRef: React.RefObject<HTMLElemen
         },
         edgeTable: (id) => engine.tables.get(id) ?? null,
         bounds() {
-          const { nodes, nodeLookup } = store.getState()
+          const { nodes, nodeLookup } = nodesStore.getState()
           if (nodes.length === 0) return null
           return getNodesBounds(nodes, { nodeLookup })
         },
         texts() {
           const rects: Rect[] = []
-          for (const node of store.getState().nodeLookup.values()) {
+          for (const node of nodesStore.getState().nodeLookup.values()) {
             if (node.type !== 'text' || node.hidden) continue
             const { x, y } = node.internals.positionAbsolute
             rects.push({ x, y, width: node.measured.width ?? 0, height: node.measured.height ?? 0 })
@@ -116,7 +115,7 @@ export function EngineBinding({ rootRef }: { rootRef: React.RefObject<HTMLElemen
         },
         nodes() {
           const rects: Rect[] = []
-          for (const node of store.getState().nodeLookup.values()) {
+          for (const node of nodesStore.getState().nodeLookup.values()) {
             if (node.type === 'group' || node.hidden) continue
             const { x, y } = node.internals.positionAbsolute
             rects.push({ x, y, width: node.measured.width ?? 0, height: node.measured.height ?? 0 })
@@ -125,15 +124,22 @@ export function EngineBinding({ rootRef }: { rootRef: React.RefObject<HTMLElemen
         },
       },
     })
-    const unsubscribe = store.subscribe((state, previous) => {
-      if (state.nodeLookup !== previous.nodeLookup || state.edges !== previous.edges) engine.invalidate()
-      if (state.transform !== previous.transform) engine.placeCallouts()
-    })
+    const unsubscribes = [
+      nodesStore.subscribe((state, previous) => {
+        if (state.nodeLookup !== previous.nodeLookup) engine.invalidate()
+      }),
+      edgesStore.subscribe((state, previous) => {
+        if (state.edges !== previous.edges) engine.invalidate()
+      }),
+      viewportStore.subscribe((state, previous) => {
+        if (state.transform !== previous.transform) engine.placeCallouts()
+      }),
+    ]
     return () => {
-      unsubscribe()
+      for (const unsubscribe of unsubscribes) unsubscribe()
       engine.detach()
     }
-  }, [engine, store, setViewport, rootRef])
+  }, [engine, nodesStore, edgesStore, viewportStore, setViewport, rootRef])
 
   useEffect(() => {
     engine.setView({ width, height })

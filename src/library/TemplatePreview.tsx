@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { applyEdgeChanges, ReactFlowProvider, type EdgeChange } from '@xyflow/react'
+import { ReactFlowProvider } from '@xyflow/react'
 import { ArrowLeft, CopyPlus, Pause, Play, Square } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useActiveTheme } from '@/themes/active'
@@ -111,9 +111,7 @@ function Preview({ template }: { template: Template }) {
           editable={false}
           levelOfDetail
           onNodesChange={onNodesChange}
-          onEdgesChange={(changes: EdgeChange<DiagramEdge>[]) =>
-            setEdges((current) => applyEdgeChanges(changes, current))
-          }
+          onEdgesChange={(changes) => setEdges((current) => changes.applyTo(current))}
           nodesFocusable={false}
           edgesFocusable={false}
         />

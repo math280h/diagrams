@@ -1,4 +1,4 @@
-import { useStore, type NodeProps } from '@xyflow/react'
+import { useNodesStore, type NodeProps } from '@xyflow/react'
 import { cn } from '@/lib/utils'
 import type { TextNodeType } from '@/model/types'
 import { updateNodeData } from '@/store/actions'
@@ -9,7 +9,7 @@ import { SideHandles } from './SideHandles'
 
 export function TextNode({ id, data, selected }: NodeProps<TextNodeType>) {
   const { editable } = useCanvasMode()
-  const fixedWidth = useStore((state) => state.nodeLookup.get(id)?.width !== undefined)
+  const fixedWidth = useNodesStore((state) => state.nodeLookup.get(id)?.width !== undefined)
   return (
     <>
       {editable && selected && <WidthResizer minWidth={24} />}

@@ -1,4 +1,4 @@
-import type { NodePositionChange } from '@xyflow/react'
+import type { PositionChange } from '@xyflow/react'
 import { absoluteRect } from '@/model/graph'
 import type { DiagramNode } from '@/model/types'
 
@@ -21,7 +21,7 @@ const DISTANCE = 6
  *
  * @returns The guides, and the snapped position in the coordinates of the node parent.
  */
-export function getHelperLines(change: NodePositionChange, nodes: DiagramNode[]): HelperLines {
+export function getHelperLines(change: PositionChange, nodes: DiagramNode[]): HelperLines {
   const node = nodes.find((candidate) => candidate.id === change.id)
   if (!node || !change.position) return {}
   const byId = new Map(nodes.map((candidate) => [candidate.id, candidate]))

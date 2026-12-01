@@ -1,20 +1,21 @@
-import { useStore, type ReactFlowState } from '@xyflow/react'
+import { useReactFlowStoreApi, type InternalNode } from '@xyflow/react'
+import { useCallback, useSyncExternalStore } from 'react'
 import type { Engine } from '@/engine/engine'
 import type { TimelineSegment } from '@/engine/flow/compile'
 import { useCaption, useEngine } from '@/engine/hooks'
 import { pointAt } from '@/engine/path-sampler'
 import type { XY } from '@/model/schema'
 
-function markPoint(segment: TimelineSegment, state: ReactFlowState, engine: Engine): XY | null {
+function markPoint(segment: TimelineSegment, nodeLookup: ReadonlyMap<string, InternalNode>, engine: Engine): XY | null {
   const { target } = segment
   if (target.kind === 'node') {
-    const node = state.nodeLookup.get(target.id)
+    const node = nodeLookup.get(target.id)
     return node ? node.internals.positionAbsolute : null
   }
   if (target.kind !== 'edge') return null
   const table = engine.tables.get(target.id)
   if (table && table.lengthPx > 0) return pointAt(table, 0.5)
-  const ends = [segment.fromNode, segment.toNode].map((id) => (id ? state.nodeLookup.get(id) : undefined))
+  const ends = [segment.fromNode, segment.toNode].map((id) => (id ? nodeLookup.get(id) : undefined))
   if (!ends[0] || !ends[1]) return null
   const center = (node: NonNullable<(typeof ends)[number]>) => ({
     x: node.internals.positionAbsolute.x + (node.measured.width ?? 0) / 2,
@@ -34,8 +35,23 @@ export function StepNumbers() {
   const engine = useEngine()
   const caption = useCaption()
   const timeline = engine.playback.timeline
-  const marks = useStore((state) => {
+  const { nodesStore, edgesStore, viewportStore } = useReactFlowStoreApi()
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const unsubscribes = [
+        nodesStore.subscribe(listener),
+        edgesStore.subscribe(listener),
+        viewportStore.subscribe(listener),
+      ]
+      return () => {
+        for (const unsubscribe of unsubscribes) unsubscribe()
+      }
+    },
+    [nodesStore, edgesStore, viewportStore],
+  )
+  const marks = useSyncExternalStore(subscribe, () => {
     if (!caption || !timeline?.flow.stepNumbers) return ''
+    const { nodeLookup } = nodesStore.getState()
     const main = [caption.index - 1, caption.index, caption.index + 1].map((index) => ({
       segment: timeline.segments[index],
       label: String(index + 1),
@@ -48,7 +64,7 @@ export function StepNumbers() {
     }))
     return [...main, ...sides]
       .flatMap(({ segment, label, current }) => {
-        const point = segment ? markPoint(segment, state, engine) : null
+        const point = segment ? markPoint(segment, nodeLookup, engine) : null
         return point ? [`${label}:${current ? 1 : 0}:${Math.round(point.x)}:${Math.round(point.y)}`] : []
       })
       .join('|')

@@ -1,11 +1,4 @@
-import {
-  addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
-  type Connection,
-  type EdgeChange,
-  type NodeChange,
-} from '@xyflow/react'
+import { addEdge, type Connection, type EdgeChangeset, type NodeChangeset } from '@xyflow/react'
 import { produce, type Draft } from 'immer'
 import type { Color } from '@/model/colors'
 import { createEdge, createFlow, defaultGroupData, newId } from '@/model/defaults'
@@ -70,15 +63,15 @@ function update(recipe: (draft: Draft<DocState>) => void) {
   useDoc.setState(produce(useDoc.getState(), recipe))
 }
 
-export function onNodesChange(changes: NodeChange<DiagramNode>[]) {
-  if (changes.some((change) => change.type === 'remove')) record('remove')
-  else if (changes.some((change) => change.type === 'position' && !change.dragging)) record('nudge')
-  useDoc.setState({ nodes: applyNodeChanges(changes, useDoc.getState().nodes) })
+export function onNodesChange(changes: NodeChangeset<DiagramNode>) {
+  if (changes.getByType('remove').length > 0) record('remove')
+  else if (changes.getByType('position').some((change) => !change.dragging)) record('nudge')
+  useDoc.setState({ nodes: changes.applyTo(useDoc.getState().nodes) })
 }
 
-export function onEdgesChange(changes: EdgeChange<DiagramEdge>[]) {
-  if (changes.some((change) => change.type === 'remove')) record('remove')
-  useDoc.setState({ edges: applyEdgeChanges(changes, useDoc.getState().edges) })
+export function onEdgesChange(changes: EdgeChangeset<DiagramEdge>) {
+  if (changes.getByType('remove').length > 0) record('remove')
+  useDoc.setState({ edges: changes.applyTo(useDoc.getState().edges) })
 }
 
 export function onConnect(connection: Connection) {

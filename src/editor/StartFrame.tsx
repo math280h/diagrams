@@ -1,4 +1,4 @@
-import { getNodesBounds, useNodesInitialized, useReactFlow, useStoreApi } from '@xyflow/react'
+import { getNodesBounds, useNodesInitialized, useReactFlow, useReactFlowStoreApi } from '@xyflow/react'
 import { useEffect, useRef } from 'react'
 import { editorFit, NARROW_MIN_ZOOM } from './fit'
 
@@ -12,13 +12,14 @@ const START_PADDING_PX = 24
  */
 export function StartFrame() {
   const initialized = useNodesInitialized()
-  const store = useStoreApi()
+  const { nodesStore, viewportStore } = useReactFlowStoreApi()
   const { setViewport, fitView } = useReactFlow()
   const framed = useRef(false)
 
   useEffect(() => {
     if (!initialized || framed.current) return
-    const { nodes, nodeLookup, width, height } = store.getState()
+    const { nodes, nodeLookup } = nodesStore.getState()
+    const { width, height } = viewportStore.getState()
     if (nodes.length === 0 || width === 0) return
     framed.current = true
     const bounds = getNodesBounds(nodes, { nodeLookup })
@@ -35,7 +36,7 @@ export function StartFrame() {
       y: START_PADDING_PX - bounds.y * NARROW_MIN_ZOOM,
       zoom: NARROW_MIN_ZOOM,
     })
-  }, [initialized, store, setViewport, fitView])
+  }, [initialized, nodesStore, viewportStore, setViewport, fitView])
 
   return null
 }

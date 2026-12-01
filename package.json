@@ -55,7 +55,7 @@
     "@noble/hashes": "^2.4.0",
     "@tanstack/react-router": "^1.170.46",
     "@vitemcp/server": "^1.9.17",
-    "@xyflow/react": "12.12.1",
+    "@xyflow/react": "13.0.3",
     "@zumer/snapdom": "3.7.0",
     "age-encryption": "^0.3.1",
     "ajv": "^8.20.0",

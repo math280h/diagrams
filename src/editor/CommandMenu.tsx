@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { copyDiagramAsPng } from '@/export/image-copy'
 import { useReactFlow } from '@xyflow/react'
 import { useMemo, useState } from 'react'
+import { marginPadding } from '@/canvas/fit-padding'
 import {
   BookOpen,
   Bot,
@@ -124,7 +125,7 @@ export function CommandMenu() {
 
   const goTo = (nodeId: string) => {
     selectOnly([nodeId])
-    void fitView({ nodes: [{ id: nodeId }], duration: GO_TO_DURATION_MS, maxZoom: 1.2, padding: 1 })
+    void fitView({ nodes: [{ id: nodeId }], duration: GO_TO_DURATION_MS, maxZoom: 1.2, padding: marginPadding(1) })
   }
 
   return (

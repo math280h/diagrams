@@ -1,4 +1,4 @@
-import { useStoreApi } from '@xyflow/react'
+import { useReactFlowStoreApi } from '@xyflow/react'
 import { useEffect } from 'react'
 
 const FAR_ZOOM = 0.55
@@ -16,7 +16,7 @@ function levelOfDetail(zoom: number): 'far' | 'farther' | null {
  * Put this component inside the `ReactFlow` element.
  */
 export function LevelOfDetail({ rootRef }: { rootRef: React.RefObject<HTMLElement | null> }) {
-  const store = useStoreApi()
+  const store = useReactFlowStoreApi().viewportStore
 
   useEffect(() => {
     const root = rootRef.current
