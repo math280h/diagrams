@@ -9,6 +9,7 @@ import { DesktopSettingsDialog } from '@/desktop/DesktopSettingsDialog'
 import { OpenInAppDialog } from '@/desktop/OpenInAppDialog'
 import { ShortcutsDialog } from '@/editor/ShortcutsDialog'
 import { FolderAgentDialog } from '@/folder/FolderAgentDialog'
+import { FolderDropOverlay } from '@/folder/FolderDrop'
 import { ReloadQuestion } from '@/new-version/ReloadQuestion'
 import { ProblemReportsDialog } from '@/reports/ProblemReportsDialog'
 import { ReportDialog } from '@/reports/ReportDialog'
@@ -31,6 +32,7 @@ export function RootLayout() {
         <>
           <OpenInAppDialog />
           <FolderAgentDialog />
+          <FolderDropOverlay />
           <ReloadQuestion />
         </>
       )}

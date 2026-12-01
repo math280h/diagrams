@@ -69,7 +69,7 @@ const FOLLOWED_FOLDER_COPY: StorageCopy = {
   changedElsewhere: 'This diagram changed in the folder.',
   removedElsewhere: 'The file of this diagram was deleted or moved.',
   missingTitle: 'This diagram is not in the folder',
-  missingDetail: 'Choose the folder again to see the files that are new in it.',
+  missingDetail: 'Drag the folder onto the library to see the files that are new in it.',
   stillSaved: 'The files in the folder did not change.',
   deleteDetail: 'This removes the diagram from this tab. The file stays in the folder.',
   removeFailed: 'Could not remove the diagram from this tab.',

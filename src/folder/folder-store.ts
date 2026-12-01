@@ -28,9 +28,19 @@ interface FolderState {
   name: string | null
   /** Why the folder cannot be read, or `null`. */
   problem: string | null
+  /** If true, the folder that this browser only reads shows its new and removed files. */
+  live: boolean
+  /** The ids of the diagram files in the folder that this browser only reads, in order. */
+  fileIds: readonly string[]
 }
 
-export const useFolderStore = create<FolderState>(() => ({ status: 'none', name: null, problem: null }))
+export const useFolderStore = create<FolderState>(() => ({
+  status: 'none',
+  name: null,
+  problem: null,
+  live: false,
+  fileIds: [],
+}))
 
 interface FolderSettings {
   /** If true, agents can work through the files in `.diagrams` of the open folder. */
@@ -136,10 +146,16 @@ export async function pickFolder(options: { agents?: boolean; copy?: readonly st
   reload()
 }
 
-/** Asks the browser again for the folder of the last visit. Call it from a click. */
-export async function reopenFolder() {
+/**
+ * Asks the browser again for the folder of the last visit. Call it from a click.
+ *
+ * @param options.agentSteps - If true, the agent setup shows after the reload.
+ */
+export async function reopenFolder(options: { agentSteps?: boolean } = {}) {
   const handle = await rememberedFolder()
-  if (handle && (await handle.requestPermission({ mode: 'readwrite' })) === 'granted') reload()
+  if (!handle || (await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') return
+  if (options.agentSteps) sessionStorage.setItem(SHOW_AGENT_STEPS_KEY, 'true')
+  reload()
 }
 
 /** Forgets the folder and shows the diagrams in this browser again. The files stay in the folder. */

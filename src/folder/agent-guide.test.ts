@@ -22,12 +22,18 @@ describe('agent guide', () => {
 
   it('gives a guide for direct changes with the rules, an example file and the format', () => {
     const example = createDiagram('Example')
-    const guide = fileGuideText(example)
+    const guide = fileGuideText(example, true)
     expect(guide).toContain(AGENT_RULES)
     const [, exampleJson, schemaJson] = guide.split('```json\n').map((part) => part.split('\n```')[0]!)
     expect(JSON.parse(exampleJson!)).toMatchObject({ $schema: DIAGRAM_SCHEMA_URL, name: 'Example' })
     expect(guide).toContain(`"$schema": "${DIAGRAM_SCHEMA_URL}"`)
     expect(JSON.parse(schemaJson!)).toEqual(JSON.parse(schemaText()))
+  })
+
+  it('tells the agent to ask for a new pick after a new file only where the tab cannot see new files', () => {
+    const example = createDiagram('Example')
+    expect(fileGuideText(example, true)).not.toContain('tell the user')
+    expect(fileGuideText(example, false)).toContain('When you add a file, tell the user to do that.')
   })
 
   it('names each tool and the file of each skill', () => {

@@ -10,40 +10,36 @@ import { CommandBlock } from '@/components/CommandBlock'
 import { DesktopDownloadLink } from '@/desktop/DesktopDownloadLink'
 import { CONNECT_AGENT_LINK } from '@/desktop/constants'
 import { findRunningApp, useKnowsDesktopApp } from '@/desktop/open-in-app'
+import { downloadBlob } from '@/lib/download'
 import { relativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { repository } from '@/persistence/active-repository'
-import { exportDiagramJson } from '@/persistence/library-actions'
+import { serializeDiagram } from '@/persistence/cached-repository'
+import { fileOfId } from '@/persistence/diagram-file-name'
 import { useDoc } from '@/store/doc-store'
 import { currentDiagram, flushPendingSave } from '@/store/document'
 import { AGENT_FOLDER, claudeInstruction, fileGuideInstruction } from './agent-paths'
-import { pickFolder, useFolderSettings, useFolderStore } from './folder-store'
-import { canFollowFolder, followFolder } from './followed-folder'
+import { FolderDropZone } from './FolderDrop'
+import { useFolderDrag } from './folder-drop'
+import { pickFolder, reopenFolder, useFolderSettings, useFolderStore } from './folder-store'
+import { canFollowFolder, followFolder, stopFollowing } from './followed-folder'
 import { canOpenFolder } from './support'
 
-function downloadGuide() {
-  void import('./agent-guide').then((guide) => guide.downloadFileGuide())
+function downloadGuide(live: boolean) {
+  void import('./agent-guide').then((guide) => guide.downloadFileGuide(live))
 }
 
 function downloadIcons() {
   void import('./agent-guide').then((guide) => guide.downloadIconList())
 }
 
-function Status({ name, agents }: { name: string; agents: boolean }) {
-  const lastCallAt = useAgentHistory((state) => state.lastCallAt)
-  const problem = useFolderStore((state) => state.problem)
-  const tone = problem ? 'error' : agents ? 'ok' : 'muted'
-  const text = problem
-    ? problem
-    : agents
-      ? `Agents can work in “${name}”${lastCallAt === null ? '' : `. Last agent call ${relativeTime(lastCallAt)}`}`
-      : `Agents cannot use “${name}”. Turn it on below.`
+function StatusLine({ tone, text }: { tone: 'ok' | 'error' | 'muted'; text: string }) {
   return (
-    <p className="flex items-center gap-2 text-[13px]">
+    <p className="flex items-start gap-2 text-[13px] leading-5">
       <span
         aria-hidden
         className={cn(
-          'size-1.5 shrink-0 rounded-full',
+          'mt-[7px] size-1.5 shrink-0 rounded-full',
           tone === 'ok' ? 'bg-ok' : tone === 'error' ? 'bg-destructive' : 'bg-muted-foreground',
         )}
       />
@@ -56,18 +52,37 @@ function Status({ name, agents }: { name: string; agents: boolean }) {
 
 const EDITOR_PATH = /^\/d\/([^/]+)$/
 
-/** Returns the diagram that the editor shows from the storage of this browser, or `null`. */
-function useOpenBrowserDiagram(): { id: string; name: string } | null {
+/** Returns the diagram that the editor shows, or `null`. */
+function useOpenDiagram(): { id: string; name: string; empty: boolean } | null {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const name = useDoc((state) => state.name)
+  const empty = useDoc((state) => state.nodes.length === 0)
   const match = EDITOR_PATH.exec(pathname)
-  if (!match?.[1] || repository().location.kind !== 'browser') return null
-  return { id: decodeURIComponent(match[1]), name }
+  return match?.[1] ? { id: decodeURIComponent(match[1]), name, empty } : null
 }
 
+/** Returns the diagram that the editor shows from the storage of this browser, or `null`. */
+function useOpenBrowserDiagram() {
+  const open = useOpenDiagram()
+  return repository().location.kind === 'browser' ? open : null
+}
+
+/**
+ * Returns the diagram that the editor shows if it has content that is only in this tab, not in a file of the folder that
+ * the tab reads.
+ */
+function useOpenTabDiagram() {
+  const open = useOpenDiagram()
+  const fileIds = useFolderStore((state) => state.fileIds)
+  if (!open || open.empty || repository().location.kind !== 'followed-folder' || fileIds.includes(open.id)) return null
+  return open
+}
+
+/** Downloads the open diagram as the folder keeps it, so that the file in the folder is the same diagram. */
 function downloadOpenDiagram() {
   flushPendingSave()
-  exportDiagramJson(currentDiagram())
+  const diagram = currentDiagram()
+  downloadBlob(new Blob([serializeDiagram(diagram)], { type: 'application/json' }), fileOfId(diagram.id))
 }
 
 function OpenFolderSteps() {
@@ -87,11 +102,52 @@ function OpenFolderSteps() {
   )
 }
 
+function AgentStatus({ name, agents }: { name: string; agents: boolean }) {
+  const lastCallAt = useAgentHistory((state) => state.lastCallAt)
+  const problem = useFolderStore((state) => state.problem)
+  if (problem) return <StatusLine tone="error" text={problem} />
+  if (!agents) return <StatusLine tone="muted" text={`Agents cannot use “${name}”. Turn it on below.`} />
+  const lastCall = lastCallAt === null ? '' : `. Last agent call ${relativeTime(lastCallAt)}`
+  return <StatusLine tone="ok" text={`Agents can work in “${name}”${lastCall}`} />
+}
+
+function ReopenSteps({ name, status }: { name: string; status: 'needs-permission' | 'missing' }) {
+  const problem = useFolderStore((state) => state.problem)
+  return (
+    <div className="space-y-3 text-[13px] leading-5 text-muted-foreground">
+      {status === 'missing' ? (
+        <StatusLine
+          tone="error"
+          text={`The folder “${name}” is gone or cannot be read${problem ? `: ${problem}` : '.'}`}
+        />
+      ) : (
+        <p>
+          Your diagrams are in the folder <span className="font-mono">{name}</span>. After a browser restart, the
+          browser asks again before the website may use it. Agents can work there again once you allow it.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {status === 'needs-permission' && (
+          <Button variant="secondary" onClick={() => void reopenFolder({ agentSteps: true })}>
+            Open “{name}” again
+          </Button>
+        )}
+        <Button
+          variant={status === 'missing' ? 'secondary' : 'ghost'}
+          onClick={() => void pickFolder({ agents: true })}
+        >
+          Choose another folder
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function AgentSteps({ name }: { name: string }) {
   const agents = useFolderSettings((state) => state.agents)
   return (
     <div className="space-y-4">
-      <Status name={name} agents={agents} />
+      <AgentStatus name={name} agents={agents} />
       <label className="flex items-center justify-between gap-4 text-[13px]">
         <span>Let agents use this folder</span>
         <Switch checked={agents} onCheckedChange={(checked) => useFolderSettings.setState({ agents: checked })} />
@@ -156,9 +212,9 @@ function BrowserSupportNote() {
   }
   return (
     <Note ok={false} title="Full folder support needs Chrome or Microsoft Edge">
-      This browser only lets the website read a folder: it cannot save your changes there, and agents cannot use the
-      diagram tools. <Browsers /> can save and run agent tools. The desktop app can too, so you do not have to change
-      browsers.{' '}
+      This browser only lets the website read a folder. Claude Code changes the diagram files and this tab shows each
+      change, but the tab cannot save your own changes or run the diagram tools. <Browsers /> can, and so can the
+      desktop app.{' '}
       <a
         href={MOZILLA_POSITION_URL}
         target="_blank"
@@ -233,37 +289,108 @@ function DesktopSteps() {
   )
 }
 
-function ReadOnlySteps() {
+function ShowFolderSteps({ dropping }: { dropping: boolean }) {
   const open = useOpenBrowserDiagram()
+  return (
+    <div className="space-y-3 text-[13px] leading-5 text-muted-foreground">
+      {open && !open.empty && (
+        <>
+          <p>
+            1. Download “{open.name}” and move the file into a folder of your project, so that Claude Code can change
+            it.
+          </p>
+          <Button variant="secondary" onClick={downloadOpenDiagram}>
+            Download the diagram file
+          </Button>
+          <p>2. Then drag that folder here.</p>
+        </>
+      )}
+      <FolderDropZone over={dropping}>
+        <p className="text-foreground">
+          Drag a folder of your project here, for example <span className="font-mono">docs/diagrams</span>
+        </p>
+        <p>This tab then shows its diagram files, also the files that Claude Code adds.</p>
+        <Button variant="outline" size="sm" className="mt-1" onClick={() => void followFolder()}>
+          Choose a folder instead
+        </Button>
+        <p className="text-xs">A chosen folder shows only the files that are in it now.</p>
+      </FolderDropZone>
+    </div>
+  )
+}
+
+function FollowedStatus({ name, live }: { name: string; live: boolean }) {
+  const problem = useFolderStore((state) => state.problem)
+  if (problem) return <StatusLine tone="error" text={problem} />
+  const newFiles = live ? 'and each new file' : 'but a new file only after you show the folder again'
+  return <StatusLine tone="ok" text={`This tab shows each change in “${name}”, ${newFiles}.`} />
+}
+
+function FolderAction({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <Button variant="link" size="xs" className="px-0" onClick={onClick}>
+      {children}
+    </Button>
+  )
+}
+
+function FollowedFolder({ name, live, dropping }: { name: string; live: boolean; dropping: boolean }) {
+  return (
+    <div
+      className={cn(
+        '-mx-3 space-y-0.5 rounded-lg border border-dashed px-3 py-1.5',
+        dropping ? 'border-foreground/60 bg-muted' : 'border-transparent',
+      )}
+    >
+      <FollowedStatus name={name} live={live} />
+      <p className="flex flex-wrap items-center gap-x-3 pl-3.5 text-[13px] text-muted-foreground">
+        {dropping ? (
+          <span className="py-1 text-foreground">Drop the folder to show it in place of “{name}”.</span>
+        ) : (
+          <>
+            <span>To show another folder, drag it here.</span>
+            <FolderAction onClick={() => void followFolder()}>Choose another folder</FolderAction>
+            <FolderAction onClick={() => void stopFollowing()}>Stop showing it</FolderAction>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+function SaveTabDiagram({ name, live }: { name: string; live: boolean }) {
+  const open = useOpenTabDiagram()
+  if (!open) return null
+  return (
+    <div className="space-y-2 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-3 text-[13px] leading-5">
+      <p className="text-foreground">
+        “{open.name}” is only in this tab, so Claude Code cannot see it. Download it and move the file into{' '}
+        <span className="font-mono">{name}</span>
+        {live ? '.' : ', then drag the folder here again.'}
+      </p>
+      <Button variant="secondary" size="sm" onClick={downloadOpenDiagram}>
+        Download the diagram file
+      </Button>
+    </div>
+  )
+}
+
+function ReadOnlySteps({ dropping }: { dropping: boolean }) {
   const status = useFolderStore((state) => state.status)
   const name = useFolderStore((state) => state.name)
-  if (status !== 'following' || !name) {
-    return (
-      <div className="space-y-3">
-        {open && (
-          <div className="space-y-2 text-[13px] leading-5 text-muted-foreground">
-            <p>1. Save “{open.name}” in a folder of your project, so that Claude Code can change it.</p>
-            <Button variant="ghost" onClick={downloadOpenDiagram}>
-              Download the diagram file
-            </Button>
-            <p>2. Then show that folder here.</p>
-          </div>
-        )}
-        <Button variant="secondary" onClick={() => void followFolder()}>
-          Show a folder
-        </Button>
-      </div>
-    )
-  }
+  const live = useFolderStore((state) => state.live)
+  if (status !== 'following' || !name) return <ShowFolderSteps dropping={dropping} />
   return (
     <div className="space-y-4">
+      <FollowedFolder name={name} live={live} dropping={dropping} />
+      <SaveTabDiagram name={name} live={live} />
       <div className="space-y-2 text-[13px] leading-5 text-muted-foreground">
         <p>
-          1. Save the guide in <span className="font-mono">{name}</span>. It tells Claude Code the file format. The icon
-          list is for products and services.
+          1. Download the guide and move it into <span className="font-mono">{name}</span>. It tells Claude Code the
+          diagram format. For icons of products and services, move the icon list there too.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={downloadGuide}>
+          <Button variant="secondary" onClick={() => downloadGuide(live)}>
             Download the guide
           </Button>
           <Button variant="ghost" onClick={downloadIcons}>
@@ -273,16 +400,17 @@ function ReadOnlySteps() {
       </div>
       <CommandBlock label="2. Add this line to the CLAUDE.md of your project" value={fileGuideInstruction(name)} />
       <p className="text-[13px] leading-5 text-muted-foreground">
-        3. Keep this tab open while Claude works. When Claude adds a file, choose the folder again in the library.
+        3. Then ask for a diagram, and keep this tab open while Claude works.
+        {!live && ' To see a file that Claude adds, drag the folder onto this window.'}
       </p>
     </div>
   )
 }
 
-function FolderSteps() {
+function FolderSteps({ dropping }: { dropping: boolean }) {
   const status = useFolderStore((state) => state.status)
   const name = useFolderStore((state) => state.name)
-  if (canFollowFolder()) return <ReadOnlySteps />
+  if (canFollowFolder()) return <ReadOnlySteps dropping={dropping} />
   if (!canOpenFolder()) {
     return (
       <p className="text-[13px] leading-5 text-muted-foreground">
@@ -290,7 +418,10 @@ function FolderSteps() {
       </p>
     )
   }
-  return status === 'open' && name ? <AgentSteps name={name} /> : <OpenFolderSteps />
+  if (status === 'open' && name) return <AgentSteps name={name} />
+  if ((status === 'needs-permission' || status === 'missing') && name)
+    return <ReopenSteps name={name} status={status} />
+  return <OpenFolderSteps />
 }
 
 /**
@@ -300,10 +431,11 @@ function FolderSteps() {
 export function FolderAgentDialog() {
   const dialogOpen = useAgentStore((state) => state.dialogOpen)
   const knownApp = useKnowsDesktopApp()
-  const folderInUse = useFolderStore((state) => state.status === 'open' || state.status === 'following')
+  const status = useFolderStore((state) => state.status)
+  const over = useFolderDrag((state) => state.over)
   return (
     <Dialog open={dialogOpen} onOpenChange={(open) => useAgentStore.setState({ dialogOpen: open })}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Connect an agent</DialogTitle>
           <DialogDescription>
@@ -311,14 +443,14 @@ export function FolderAgentDialog() {
             diagrams that it reads to its model provider, like the rest of your chat with it.
           </DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue={knownApp && !folderInUse ? 'desktop' : 'folder'}>
+        <Tabs defaultValue={knownApp && status === 'none' ? 'desktop' : 'folder'}>
           <TabsList>
             <TabsTrigger value="folder">In this browser</TabsTrigger>
             <TabsTrigger value="desktop">Desktop app</TabsTrigger>
           </TabsList>
           <TabsContent value="folder" className="space-y-4 pt-3">
-            <BrowserSupportNote />
-            <FolderSteps />
+            {status === 'none' && <BrowserSupportNote />}
+            <FolderSteps dropping={over} />
           </TabsContent>
           <TabsContent value="desktop" className="pt-3">
             <DesktopSteps />

@@ -153,13 +153,20 @@ export async function writeGuideFiles(agentFolder: FileSystemDirectoryHandle) {
   })
 }
 
-/** Returns the guide for an agent that changes the diagram files directly, in a folder that the website only reads. */
-export function fileGuideText(example: Diagram): string {
+/**
+ * Returns the guide for an agent that changes the diagram files directly, in a folder that the website only reads.
+ *
+ * @param live - If true, the tab shows new and deleted files at once. Else it shows a new file only after a new pick.
+ */
+export function fileGuideText(example: Diagram, live: boolean): string {
+  const newFiles = live
+    ? 'The tab also shows a new file and removes a deleted file at once.'
+    : 'The tab sees a new file only after the user shows the folder again. When you add a file, tell the user to do that.'
   return `# Diagrams in this folder
 
 The \`*${DIAGRAM_FILE_SUFFIX}\` files in this folder are diagrams of the Diagrams website (${websiteAddress()}). A browser tab shows them, and shows each change to a file at once. The tab can only read the folder, so there are no tool calls and no status files: change the files directly.
 
-The tab sees a new file only after the user chooses the folder again. When you add a file, tell the user to do that.
+${newFiles}
 
 ## Change a diagram file
 
@@ -194,10 +201,14 @@ ${schemaText().trim()}
 `
 }
 
-/** Downloads the guide for direct changes, with the template with the fewest nodes as the example. */
-export function downloadFileGuide() {
+/**
+ * Downloads the guide for direct changes, with the template with the fewest nodes as the example.
+ *
+ * @param live - If true, the tab shows new and deleted files at once.
+ */
+export function downloadFileGuide(live: boolean) {
   const [example] = TEMPLATES.map((template) => template.build()).toSorted((a, b) => a.nodes.length - b.nodes.length)
-  if (example) downloadBlob(new Blob([fileGuideText(example)], { type: 'text/markdown' }), FILE_GUIDE_FILE)
+  if (example) downloadBlob(new Blob([fileGuideText(example, live)], { type: 'text/markdown' }), FILE_GUIDE_FILE)
 }
 
 export async function downloadIconList() {

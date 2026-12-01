@@ -1142,13 +1142,16 @@ The agent folder `.diagrams` (`src/folder/agent-channel.ts`), when "Let agents u
 Firefox and Safari have no folder picker. There, the website can show a folder only to read
 (`src/folder/followed-folder.ts`):
 
-- A file input with `webkitdirectory` gives the files of the folder. Firefox reads such a file from the disk at each
-  read, so a read once a second shows a change. The list of files stays as it was at the pick: a new file shows after
-  the user picks the folder again.
+- A folder that the user drops anywhere on the page gives a directory entry (`webkitGetAsEntry`). The website lists the
+  top of the folder again at each read, so new and removed files show. An empty folder works too. Without a drop
+  handler, Firefox opens a dropped folder in place of the website, and the tab loses its unsaved changes.
+- A file input with `webkitdirectory` gives the files of the folder and of all its subfolders. Firefox reads such a
+  file from the disk at each read, so a read once a second shows a change. The list of files stays as it was at the
+  pick, and an empty folder gives no files and no name. Thus the setup offers the drop first.
 - `switchRepository` replaces the repository without a reload, after the app goes to the library. The repository
   keeps changes in the tab and writes nothing. A badge in the editor and a note in the library say so. A reload ends
   it.
-- When the browser cannot read a picked file again, the diagram stays and the library asks for a new pick.
+- When the browser cannot read a file, the diagram stays and the library shows the problem until the file reads again.
 - There is no agent folder. The setup offers two downloads: a guide for direct file changes (the rules, an example
   file and the JSON Schema) and the icon list. It also gives the line for `CLAUDE.md`.
 

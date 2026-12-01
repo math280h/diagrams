@@ -27,10 +27,10 @@ export function FolderOffer({ offer = true }: { offer?: boolean }) {
     return (
       <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-muted-foreground">
         <span>
-          Or show a folder only to read, for example to watch Claude Code change its diagram files. This browser cannot
-          save to a folder.
+          Or drag a folder onto this page to watch Claude Code change its diagram files. This browser can only read a
+          folder.
         </span>
-        <Action onClick={() => void followFolder()}>Show a folder</Action>
+        <Action onClick={() => void followFolder()}>Choose a folder</Action>
       </p>
     )
   }
@@ -77,18 +77,20 @@ export function FolderStorageNote({ name, className = 'mt-4' }: { name: string; 
 /** Shows the folder that this browser only reads, with what that means and a way back to the diagrams here. */
 export function FollowedFolderNote({ name, className = 'mt-4' }: { name: string; className?: string }) {
   const problem = useFolderStore((state) => state.problem)
+  const live = useFolderStore((state) => state.live)
   return (
     <div className={cn('space-y-1 text-[13px] text-muted-foreground', className)}>
       <p className="flex flex-wrap items-center gap-x-3">
         <span className="min-w-0 break-all">
           Showing the folder <span className="font-mono">{name}</span> only to read
         </span>
-        <Action onClick={() => void followFolder()}>Choose it again</Action>
+        {!live && <Action onClick={() => void followFolder()}>Choose it again</Action>}
         <Action onClick={() => void stopFollowing()}>Stop showing it</Action>
       </p>
       <p>
-        This browser cannot save to the folder, so your changes here stay in this tab until you reload. It shows new
-        files after you choose the folder again. Chrome, Edge and the desktop app save to the folder.
+        This browser cannot save to the folder, so your changes here stay in this tab until you reload.
+        {!live && ' To see new files, drag the folder onto this page.'} Chrome, Edge and the desktop app save to the
+        folder.
       </p>
       {problem && <p className="text-destructive">{problem}</p>}
     </div>
