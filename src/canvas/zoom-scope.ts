@@ -1,4 +1,4 @@
-import { useStoreApi } from '@xyflow/react'
+import { useReactFlowStoreApi } from '@xyflow/react'
 import { useCallback } from 'react'
 
 export const ZOOM_SCOPE_SELECTOR = '.dg-zoom-scope'
@@ -15,7 +15,7 @@ export function iconZoom(zoom: number): string {
  * `--dg-zoom` when it mounts, and `ZoomProperty` changes it with the zoom.
  */
 export function useZoomScopeRef() {
-  const store = useStoreApi()
+  const store = useReactFlowStoreApi().viewportStore
   return useCallback(
     (element: HTMLElement | null) => {
       element?.style.setProperty('--dg-zoom', iconZoom(store.getState().transform[2]))

@@ -1,4 +1,4 @@
-import { useReactFlow, useStore } from '@xyflow/react'
+import { useEdgesStore, useReactFlow } from '@xyflow/react'
 import { useCallback, useLayoutEffect } from 'react'
 import { lanesText, overviewName, type LaneName } from '@/model/flow'
 import { nodeName } from '@/model/labels'
@@ -95,7 +95,7 @@ export function FlowCaption({ exportMode = false }: { exportMode?: boolean }) {
   const noticesBelow = useNoticesBelow()
   const { getNode, getEdge } = useReactFlow<DiagramNode, DiagramEdge>()
   const edgeId = caption?.target.kind === 'edge' ? caption.target.id : null
-  const edgeData = useStore((state) =>
+  const edgeData = useEdgesStore((state) =>
     edgeId ? (state.edgeLookup.get(edgeId)?.data as EdgeData | undefined) : undefined,
   )
   useLayoutEffect(() => engine.refreshCallouts())

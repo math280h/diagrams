@@ -1,4 +1,4 @@
-import { useStoreApi } from '@xyflow/react'
+import { useReactFlowStoreApi } from '@xyflow/react'
 import { useEffect } from 'react'
 import { iconZoom, ZOOM_SCOPE_SELECTOR } from './zoom-scope'
 
@@ -8,7 +8,7 @@ import { iconZoom, ZOOM_SCOPE_SELECTOR } from './zoom-scope'
  * Put this component inside the `ReactFlow` element.
  */
 export function ZoomProperty({ rootRef }: { rootRef: React.RefObject<HTMLElement | null> }) {
-  const store = useStoreApi()
+  const store = useReactFlowStoreApi().viewportStore
 
   useEffect(() => {
     const root = rootRef.current

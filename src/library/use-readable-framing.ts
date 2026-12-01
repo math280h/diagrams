@@ -1,4 +1,11 @@
-import { getNodesBounds, useNodesInitialized, useReactFlow, useStore, useStoreApi } from '@xyflow/react'
+import {
+  getNodesBounds,
+  useNodesInitialized,
+  useNodesStore,
+  useReactFlow,
+  useReactFlowStoreApi,
+  useViewportStore,
+} from '@xyflow/react'
 import { useEffect, useState } from 'react'
 import type { Rect } from '@/engine/camera'
 import { readableViewport } from './framing'
@@ -35,13 +42,13 @@ export function useReadableFraming({
   withText = false,
 }: FramingOptions) {
   const initialized = useNodesInitialized()
-  const store = useStoreApi()
+  const store = useReactFlowStoreApi().nodesStore
   const { setViewport } = useReactFlow()
-  const width = useStore((state) => state.width)
-  const height = useStore((state) => state.height)
+  const width = useViewportStore((state) => state.width)
+  const height = useViewportStore((state) => state.height)
   const [framed, setFramed] = useState(false)
   const [fontsReady, setFontsReady] = useState(false)
-  const measuredSize = useStore((state) => {
+  const measuredSize = useNodesStore((state) => {
     let total = 0
     for (const node of state.nodeLookup.values()) total += (node.measured.width ?? 0) + (node.measured.height ?? 0)
     return total

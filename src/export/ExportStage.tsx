@@ -2,6 +2,7 @@ import { ReactFlowProvider, useNodesInitialized, useReactFlow, type Viewport } f
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CANVAS_MIN_ZOOM, DiagramCanvas } from '@/canvas/DiagramCanvas'
+import { marginPadding } from '@/canvas/fit-padding'
 import { useLocalNodes } from '@/canvas/use-local-nodes'
 import { EngineProvider } from '@/engine/context'
 import { useEngine } from '@/engine/hooks'
@@ -53,7 +54,7 @@ function StageInner({
       root,
       engine,
       setViewport: (next) => setViewport(next),
-      fitView: (padding) => fitView({ padding, maxZoom: 1.6 }),
+      fitView: (padding) => fitView({ padding: marginPadding(padding), maxZoom: 1.6 }),
     })
   }, [initialized, engine, onReady, setViewport, fitView])
 

@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, ReactFlowProvider, useStoreApi, type Transform } from '@xyflow/react'
+import { Background, BackgroundVariant, ReactFlowProvider, useReactFlowStoreApi, type Transform } from '@xyflow/react'
 import { act, createElement, Fragment, useEffect, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ let root: Root | null = null
 const setters: ((transform: Transform) => void)[] = []
 
 function TransformControl() {
-  const store = useStoreApi()
+  const store = useReactFlowStoreApi().viewportStore
   useEffect(() => {
     const set = (transform: Transform) => store.setState({ transform })
     setters.push(set)

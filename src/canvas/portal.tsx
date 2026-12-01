@@ -1,9 +1,9 @@
-import { useStore } from '@xyflow/react'
+import { useOptionsStore } from '@xyflow/react'
 import { useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 function useFlowLayer(selector: string): HTMLElement | null {
-  const domNode = useStore((state) => state.domNode)
+  const domNode = useOptionsStore((state) => state.domNode)
   return useMemo(() => domNode?.querySelector<HTMLElement>(selector) ?? null, [domNode, selector])
 }
 
