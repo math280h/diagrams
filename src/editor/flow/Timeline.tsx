@@ -172,7 +172,9 @@ function KeyframeEditor({ flow, track, keyframeId }: { flow: Flow; track: Track;
           step={1}
           format={(value) => `${value}%`}
           onChange={(value) =>
-            edit((draft) => void ('value' in draft && (draft.value = value / 100)), `kf-value:${keyframeId}`)
+            edit((draft) => {
+              if ('value' in draft) draft.value = value / 100
+            }, `kf-value:${keyframeId}`)
           }
         />
       ) : (
