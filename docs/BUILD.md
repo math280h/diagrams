@@ -150,6 +150,9 @@ Vitest 5 (node and Chromium browser mode), Playwright. A real browser runs the t
     version. A cache hit installs them with `dpkg` and does not use the Ubuntu mirrors, so a mirror outage does not
     stop CI. The key holds the image version, because the packages of an earlier image can downgrade those of a later
     image.
+  - The cache can also hold Ubuntu updates that came after the image, such as `libasound2-data` and
+    `libasound2t64`. `dpkg` installs the files one by one, and a new data package breaks the old library of the image
+    until the new library follows. Thus the step uses `dpkg --auto-deconfigure`.
   - After a cache hit, `playwright install-deps --dry-run` fails the step when a library is missing.
 - `.github/actions/electron` caches the Electron downloads by Electron version and installs the binary, with three
   tries. The `electron` package has no install script: it downloads the binary when a process first loads it, also in

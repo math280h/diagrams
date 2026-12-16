@@ -36,7 +36,7 @@ runs:
       if: steps.libraries.outputs.cache-hit == 'true'
       shell: bash
       run: |
-        sudo DEBIAN_FRONTEND=noninteractive dpkg --install ~/.cache/playwright-libraries/*.deb
+        sudo DEBIAN_FRONTEND=noninteractive dpkg --install --auto-deconfigure ~/.cache/playwright-libraries/*.deb
         pnpm exec playwright install-deps --dry-run chromium
     - name: Download and install the system libraries of Chromium
       if: runner.os == 'Linux' && steps.libraries.outputs.cache-hit != 'true'
