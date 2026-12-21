@@ -67,7 +67,7 @@
     "d3-interpolate": "^3.0.2",
     "electron-updater": "6.8.11",
     "elkjs": "^0.12.2",
-    "hono": "^4.13.23",
+    "hono": "^5.0.2",
     "immer": "^11.2.14",
     "jose": "^6.3.0",
     "lucide-react": "^1.88.0",
