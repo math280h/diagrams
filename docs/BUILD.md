@@ -24,10 +24,14 @@ pnpm 12. `pnpm-workspace.yaml` sets what pnpm accepts when it resolves a version
   no provenance after releases with provenance.
 - `blockExoticSubdeps`: no git or tarball sources in sub-dependencies.
 - `strictDepBuilds`: pnpm stops at an install script that `allowBuilds` does not list.
-- `overrides`: minimatch 7.0 to 11.0.0 becomes 11 (GHSA-g3hv-75wg-m249). glob 9 to 14.0.1 becomes 14
-  (GHSA-3g3m-2fjr-6pw4). Only `@electron/asar` uses glob, and it calls only the `glob()` function, which glob 14 keeps.
-  semver 5 and 6 become 7, because their last releases have no provenance and fail the trust check. Their callers use
-  only functions that semver 7 keeps.
+- `overrides`: minimatch 7.0 to 11.0.7 becomes 11.0.8 or later (GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw,
+  GHSA-c859-jr93-m5j4). glob 9 to 14.0.1 becomes 14 (GHSA-3g3m-2fjr-6pw4). Only `@electron/asar` uses glob, and it
+  calls only the `glob()` function, which glob 14 keeps. semver 5 and 6 become 7, because their last releases have no
+  provenance and fail the trust check. Their callers use only functions that semver 7 keeps. semver 7.0 to 7.8.5
+  becomes 7.8.6 (GHSA-rfgr-cjwv-66j6), because electron-updater and app-builder-lib ask for `~7.7.3` and semver 7.7
+  has no fixed release. css-what 7 becomes 8.1 (GHSA-4x64-245j-54h4). svgo 4.1 and css-select 6 ask for css-what 7 and
+  use only `parse`, `isTraversal`, `SelectorType` and `AttributeAction`, which css-what 8 keeps. css-what 8 is an ES
+  module only, and Node 20.19 and later load it with `require()`.
 - `overrides` for electron-builder 26: `@electron/asar` becomes 4 and `@electron/universal` becomes 3, the versions
   that the electron-builder 27 alpha uses. app-builder-lib loads them with `import()` and calls
   `createPackageFromStreams` and `makeUniversalApp`, which have the same signatures as in the earlier versions.
